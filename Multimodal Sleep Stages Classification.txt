@@ -1,0 +1,54 @@
+Algorithm 3: Multimodal Sleep Stages Classification                 
+	Input: EEG_Feature_Files (TDPCT, FDPCT), EOG_Feature_Files (TDPCT, FDPCT), Class_Label_File
+	Load EEG Features:
+	 	EEG_TDPCT ← Load_MAT_File("F1.mat")
+	 	EEG_FDPCT ← Load_MAT_File("F3.mat")
+	Load EOG Features:
+	 	EOG_TDPCT ← Load_MAT_File("F2.mat")
+		EOG_FDPCT ← Load_MAT_File("F4.mat")
+	Load Class Labels:
+	 	Labels ← Read_Excel("DREAMS_ALL_CLASS_LABELS.xlsx")
+	Apply Gaussian Smoothing:
+	 	function Gaussian_Filter(Data, σ, Kernel_Size):
+	 		Create Gaussian Kernel G(x)
+	 		for each Feature_Column j do
+	 			Filtered(:, j) ← Convolve(Data(:, j), G(x))
+	 		return Filtered
+	 	End function
+	 	EEG_Filtered ← Gaussian_Filter(EEG_Selected, σ, Kernel_Size)
+	 	EOG_Filtered ← Gaussian_Filter(EOG_Selected, σ, Kernel_Size)
+	Perform mRMR Feature Selection:
+	 	EEG_TopK ← mRMR_Select(EEG_Filtered, Labels, K)
+	 	EOG_TopK ← mRMR_Select(EOG_Filtered, Labels, K)
+	Define Evaluation Metrics: Accuracy, Precision, F1, Recall, Specificity, Kappa
+	Begin 10-Fold Cross Validation:
+	 		for fold = 1 to 10 do
+	 			(Train_Idx, Test_Idx) ← KFold_Split()
+	 			EEG_Train ← EEG_Filtered(Train_Idx, EEG_TopK)
+	 			EEG_Test  ← EEG_Filtered(Test_Idx, EEG_TopK)
+	 			EOG_Train ← EOG_Filtered(Train_Idx, EOG_TopK)
+	 			EOG_Test  ← EOG_Filtered(Test_Idx, EOG_TopK)
+	 			Y_Train ← Labels(Train_Idx)
+	 			Y_Test  ← Labels(Test_Idx)
+	 			Train Modality-Specific Classifiers:
+	 			EEG_Model ← ExtraTrees(150).fit(EEG_Train, Y_Train)
+	 			EOG_Model ← ExtraTrees(150).fit(EOG_Train, Y_Train)
+	 			P_EEG ← EEG_Model.predict_proba(EEG_Test)
+	 			P_EOG ← EOG_Model.predict_proba(EOG_Test)
+	 			Early Fusion (Feature Concatenation):
+	 			Fused_Train ← Concatenate(EEG_Train, EOG_Train)
+	 			Fused_Test  ← Concatenate(EEG_Test,  EOG_Test)
+	 			Fused_Model ← ExtraTrees(150).fit(Fused_Train, Y_Train)
+	 			P_Fused ← Fused_Model.predict_proba(Fused_Test)
+	 			Late Fusion (Hybrid Sum Rule):
+	 			Hybrid_Prob ← P_EEG  ×  P_EOG  ×  P_Fused
+	 			Y_Pred ← ArgMax(Hybrid_Prob)
+	 			Compute Metrics with Bootstrapped CI:
+	 				for each metric M do
+	 					Score, CI ← Bootstrap_Estimate(M, Y_Test, Y_Pred, Hybrid_Prob)
+	 					Store Score in Result_Storage(M)
+	 				end for
+	 		end for
+	 		for each metric M do
+	 			Mean ± Std ← Compute(Result_Storage(M))
+	     end for
