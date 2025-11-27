@@ -1,0 +1,52 @@
+ Algorithm 1: Multimodal PCT-CRV Analysis                
+	Input: EEG_Path, EOG_Path, Subject_IDs
+	Parameters: Sampling_Frequency, window_size, num_samples, frame_size, step_size , num_frames ← floor((num_samples – frame_size)/step_size) + 1
+	 function Extract_PCT-CRV_Features (EEG_Path, EOG_Path, Subject_IDs)
+	 		for each ID in Subject_IDs do
+	 		Load EEG_Data ← Load_File(EEG_Path, ID)
+	 		Load EOG_Data ← Load_File(EOG_Path, ID) 
+	 			for each Epoch j in EEG_Data do
+	 				Apply Polynomial Chirplet Transform (TPCT):
+	 				(EEG_TPCT, f1) ← Polychirplet(EEG_Data(j), Sampling_Frequency, R1,                 num_samples, window_size)
+	 				(EOG_TPCT, f2) ← Polychirplet(EOG_Data(j), Sampling_Frequency, R1, num_samples, window_size)
+	 				Apply Frequency-Domain Chirplet Transform (FPCT):
+	 				(EEG_FPCT, f3) ← FPCT(EEG_Data(j), Sampling_Frequency, R1, num_samples,   window_size)
+	 				(EOG_FPCT, f4) ← FPCT2(EOG_Data(j), Sampling_Frequency, R1, num_samples, window_size)
+					for i = 1 to num_frames do
+	 					start_idx ← (i − 1) * step_size + 1
+	 					end_idx   ← start_idx + frame_size – 1
+	 					Extract Frame Segments:
+	 					EEG_frame_T  ← EEG_TPCT(:, start_idx : end_idx)
+	 					EOG_frame_T  ← EOG_TPCT(:, start_idx : end_idx)
+	 					EEG_frame_F  ← EEG_FPCT(:, start_idx : end_idx)
+	 					EOG_frame_F  ← EOG_FPCT(:, start_idx : end_idx)
+	 					Compute correlation coefficient matrix, Corr←   (∑_(i=1)^n〖(x_i-(x)) ̅(y_i-(y)) ̅ 〗)/(√(∑_(i=1)^n〖(〖x_i-(x)) ̅〗^2 〗) √(∑_(i=1)^n〖(〖y_i-(y)) ̅〗^2 〗)  )
+	 					C1 ← corr(EEG_frame_Tᵀ), C2 ← corr(EOG_frame_Tᵀ),
+	 					C3 ← corr(EEG_frame_Fᵀ), C4 ← corr(EOG_frame_Fᵀ)
+	 					Perform Eigen decomposition (eig): (AV= λV)
+	 					(V1, D1) ←  eig(C1), (V2, D2) ←  eig(C2),
+	 					(V3, D3) ←  eig(C3), (V4, D4) ←  eig(C4).
+	 					Extract Eigenvalues (λ) and Eigenvectors (V): λ← diag(D)
+	 					λ 1 ← diag(D1), λ2 ← diag(D2), λ3 ← diag(D3), λ4 ← diag(D4)
+	 					Compute Characteristic Response Vector (CRV): CRV← ∑_(r=1)^m〖V_r  • λ〗_r
+	 					CRV1(i) ← V1 • λ1, CRV2(i)← V2 • λ2, CRV3(i)← V3 • λ3, CRV4(i)← V4 • λ4
+	 				end for
+	 				Concatenate All CRVs for Epoch j:
+	 				TPCT_CRV1(j) ← Concatenate(CRV1[1..num_frames])ᵀ
+	 				TPCT_CRV2(j) ← Concatenate(CRV2[1..num_frames])ᵀ
+	 				FPCT_CRV1(j) ← Concatenate(CRV3[1..num_frames])ᵀ
+	 				FPCT_CRV2 (j) ← Concatenate(CRV4[1..num_frames])ᵀ
+	 				Concatenate All CRVs for Epoch j:
+	 				TPCT_CRV1(j) ← Concatenate(CRV1[1..num_frames])ᵀ
+	 				TPCT_CRV2(j) ← Concatenate(CRV2[1..num_frames])ᵀ
+	 				FPCT_CRV1(j) ← Concatenate(CRV3[1..num_frames])ᵀ 
+	 				FPCT_CRV2 (j) ← Concatenate(CRV4[1..num_frames])ᵀ
+	 				Extract local and global CRV features from Epoch j:
+	 				EEG_TPCT_CRV_Features (F1 ) ← all_features(TPCT_CRV1(j))
+	 				EOG_TPCT_CRV_Features (F2) ← all_features(TPCT_CRV2(j))
+	 				EEG_FPCT_CRV_Features (F3) ← all_features(FPCT_CRV1(j))
+	 				EOG_FPCT_CRV_Features (F4) ← all_features(FPCT_CRV2 (j))
+	 			end for
+				Output: PCT_CRV_Features from EEG and EOG signals for each ID
+	 		end for
+	 	end function

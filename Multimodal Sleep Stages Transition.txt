@@ -1,0 +1,30 @@
+Algorithm 2: Multimodal Sleep Stages Transition
+	 Input: TPCT_CRV1(ID), TPCT_CRV2(ID)
+	 Parameters: num_chunks←16, chunk_size←16, num_epochs←length(TPCT_CRV1(ID)), m ← 22
+	 function Euclidean_Distance_Profile (TPCT_CRV1(ID), TPCT_CRV2(ID))
+	 	for each j = 1 to num_epochs do
+	 		TPCT_CRV(j)← Concatenate(TPCT_CRV1 (j), TPCT_CRV2 (j))
+	 		TPCT_CRV_matrix ← Reshape(TPCT_CRV(j), 256, m)
+	 		TPCT_CRV_matrix ←Transpose(TPCT_CRV_matrix)
+	 		reshaped_data(j) ← TPCT_CRV_matrix
+	 		for chunk i = 1 to num_chunks do
+	 			start ← (i − 1) * chunk_size + 1
+	 			end   ← col_start + chunk_size – 1
+	 			chunk_block ← reshaped_dat(j)[:, start:end]
+	 			stacked_vector ← Flatten(chunk_block) 
+	 			stacked_data(i)(j) ← stacked_vector
+	 		end for
+	 	end for
+	 	for chunk_row r = 1 to num_chunks do
+	 		for epoch index k = 1 to num_epochs − 1 do
+	 			vector1 ← stacked_data(r)(k)
+	 			vector12 ← stacked_data(r)(k+1)
+	     		Dist(k) ← Euclidean_Distance(vector2, vector1)
+	 		end for
+	 		Dist_filtered ← Median_Filter(Dist, window_size)
+	   	Dist_features(r) ← Dist_filtered
+	 		Create_Subplot(4, 4, r)
+	 		Plot(distance_features(r), LineWidth = 2)
+	 	end for
+	 	Output: Euclidean distance plot with dominant eigenvectors
+	 end function
